@@ -254,14 +254,16 @@ contactForm.addEventListener("submit", async (event) => {
       body: new FormData(contactForm),
       headers: { Accept: "application/json" },
     });
-    const result = await response.json();
-    if (!response.ok || [false, "false", "error"].includes(result.success)) {
-      throw new Error("Message delivery failed.");
+    const result = await response.json().catch(() => null);
+    if (!response.ok || String(result?.success).toLowerCase() !== "true") {
+      const reason = typeof result?.message === "string" ? result.message.trim().slice(0, 240) : "";
+      throw new Error(reason || "The contact service could not accept your message.");
     }
     contactForm.reset();
     formStatus.textContent = "Thanks for reaching out — your message has been sent.";
-  } catch {
-    formStatus.textContent = "Sorry, your message could not be sent. Please try again in a moment.";
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : "Please check your connection and try again.";
+    formStatus.textContent = `Sorry, your message could not be sent: ${reason}`;
     formStatus.classList.add("is-error");
   } finally {
     submitButton.disabled = false;
